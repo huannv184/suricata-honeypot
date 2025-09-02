@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suricata Security Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+    tailwind.config = {
+        darkMode: 'class',
+        theme: {
+            extend: {
+                borderRadius: {
+                    lg: "var(--radius)",
+                    md: "calc(var(--radius) - 2px)",
+                    sm: "calc(var(--radius) - 4px)",
+                },
+                colors: {
+                    background: "var(--background)",
+                    foreground: "var(--foreground)",
+                    card: {
+                        DEFAULT: "var(--card)",
+                        foreground: "var(--card-foreground)",
+                    },
+                    popover: {
+                        DEFAULT: "var(--popover)",
+                        foreground: "var(--popover-foreground)",
+                    },
+                    primary: {
+                        DEFAULT: "var(--primary)",
+                        foreground: "var(--primary-foreground)",
+                    },
+                    secondary: {
+                        DEFAULT: "var(--secondary)",
+                        foreground: "var(--secondary-foreground)",
+                    },
+                    muted: {
+                        DEFAULT: "var(--muted)",
+                        foreground: "var(--muted-foreground)",
+                    },
+                    accent: {
+                        DEFAULT: "var(--accent)",
+                        foreground: "var(--accent-foreground)",
+                    },
+                    destructive: {
+                        DEFAULT: "var(--destructive)",
+                        foreground: "var(--destructive-foreground)",
+                    },
+                    border: "var(--border)",
+                    input: "var(--input)",
+                    ring: "var(--ring)",
+                    success: "var(--success)",
+                    warning: "var(--warning)",
+                },
+                fontFamily: {
+                    sans: ["Inter", "system-ui", "sans-serif"],
+                    mono: ["Fira Code", "monospace"],
+                }
+            },
+        }
+    };
+    </script>
+    <style>
+        :root {
+            --background: hsl(222 84% 5%);
+            --foreground: hsl(210 40% 98%);
+            --card: hsl(222 84% 8%);
+            --card-foreground: hsl(210 40% 98%);
+            --popover: hsl(222 84% 8%);
+            --popover-foreground: hsl(210 40% 98%);
+            --primary: hsl(186 100% 42%);
+            --primary-foreground: hsl(222 84% 5%);
+            --secondary: hsl(217 32% 17%);
+            --secondary-foreground: hsl(210 40% 98%);
+            --muted: hsl(217 32% 17%);
+            --muted-foreground: hsl(215 20% 65%);
+            --accent: hsl(217 32% 17%);
+            --accent-foreground: hsl(210 40% 98%);
+            --destructive: hsl(0 84% 60%);
+            --destructive-foreground: hsl(210 40% 98%);
+            --border: hsl(217 32% 17%);
+            --input: hsl(217 32% 17%);
+            --ring: hsl(186 100% 42%);
+            --success: hsl(142 76% 36%);
+            --warning: hsl(38 92% 50%);
+            --radius: 0.75rem;
+        }
+        
+        .pulse-dot {
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+        
+        .gradient-border {
+            background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)));
+            padding: 1px;
+            border-radius: calc(var(--radius) + 1px);
+        }
+        
+        .gradient-border > div {
+            background: hsl(var(--card));
+            border-radius: var(--radius);
+        }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-background text-foreground font-sans antialiased">
+    <!-- @COMPONENT: MainLayout -->
+    <div class="min-h-screen flex flex-col">
+        
+        <!-- @COMPONENT: Header -->
+        <header class="bg-card border-b border-border px-6 py-4 sticky top-0 z-50">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                            <i class="fas fa-shield-alt text-primary-foreground text-sm"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-foreground">Suricata Security Hub</h1>
+                            <p class="text-xs text-muted-foreground">Real-time Network Security Monitoring</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- @COMPONENT: StatusIndicator -->
+                    <div class="flex items-center space-x-2 bg-muted px-3 py-2 rounded-lg">
+                        <div class="w-2 h-2 bg-success rounded-full pulse-dot"></div>
+                        <span class="text-sm font-medium" data-bind="system.status">System Online</span>
+                    </div>
+                    
+                    <!-- @COMPONENT: AlertSummary -->
+                    <div class="flex items-center space-x-3">
+                        <div class="flex items-center space-x-1 bg-destructive/10 px-2 py-1 rounded">
+                            <i class="fas fa-exclamation-triangle text-destructive text-xs"></i>
+                            <span class="text-destructive text-sm font-semibold" data-bind="alerts.high">23</span>
+                        </div>
+                        <div class="flex items-center space-x-1 bg-warning/10 px-2 py-1 rounded">
+                            <i class="fas fa-exclamation-circle text-warning text-xs"></i>
+                            <span class="text-warning text-sm font-semibold" data-bind="alerts.medium">156</span>
+                        </div>
+                        <div class="flex items-center space-x-1 bg-success/10 px-2 py-1 rounded">
+                            <i class="fas fa-info-circle text-success text-xs"></i>
+                            <span class="text-success text-sm font-semibold" data-bind="alerts.low">89</span>
+                        </div>
+                    </div>
+                    
+                    <!-- @COMPONENT: UserMenu -->
+                    <div class="flex items-center space-x-3">
+                        <button class="w-8 h-8 bg-primary rounded-full flex items-center justify-center hover:bg-primary/80 transition-colors" data-event="click:toggleNotifications">
+                            <i class="fas fa-bell text-primary-foreground text-sm"></i>
+                        </button>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 bg-secondary rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-secondary-foreground text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium" data-bind="user.name">Admin User</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        <!-- @END_COMPONENT: Header -->
+
+        <div class="flex flex-1">
+            <!-- @COMPONENT: Sidebar -->
+            <aside class="w-64 bg-card border-r border-border p-4 overflow-y-auto">
+                <nav class="space-y-2">
+                    <div class="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3">
+                        Monitoring
+                    </div>
+                    
+                    <!-- @MAP: navigationItems.map(item => ( -->
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium bg-primary/10 text-primary rounded-lg border border-primary/20" data-mock="true">
+                        <i class="fas fa-tachometer-alt w-4 h-4"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-exclamation-triangle w-4 h-4"></i>
+                        <span>Alerts</span>
+                        <span class="ml-auto bg-destructive text-destructive-foreground text-xs px-2 py-0.5 rounded-full">23</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-list-alt w-4 h-4"></i>
+                        <span>Logs</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-network-wired w-4 h-4"></i>
+                        <span>Network Traffic</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-spider w-4 h-4"></i>
+                        <span>Honeypot Activity</span>
+                    </a>
+                    <!-- @END_MAP )) -->
+                    
+                    <div class="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-3 mt-6">
+                        Management
+                    </div>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-cogs w-4 h-4"></i>
+                        <span>Rules</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-chart-bar w-4 h-4"></i>
+                        <span>Reports</span>
+                    </a>
+                    
+                    <a href="#" class="flex items-center space-x-3 px-3 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted rounded-lg transition-colors" data-mock="true">
+                        <i class="fas fa-sliders-h w-4 h-4"></i>
+                        <span>Configuration</span>
+                    </a>
+                </nav>
+                
+                <!-- @COMPONENT: SystemStatus -->
+                <div class="mt-8 p-4 bg-muted/30 rounded-lg">
+                    <h3 class="text-sm font-semibold text-foreground mb-3">System Status</h3>
+                    <div class="space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-muted-foreground">CPU Usage</span>
+                            <span class="text-xs font-mono text-warning" data-bind="system.cpu">67%</span>
+                        </div>
+                        <div class="w-full bg-secondary rounded-full h-1.5">
+                            <div class="bg-warning h-1.5 rounded-full" style="width: 67%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-muted-foreground">Memory</span>
+                            <span class="text-xs font-mono text-primary" data-bind="system.memory">4.2GB</span>
+                        </div>
+                        <div class="w-full bg-secondary rounded-full h-1.5">
+                            <div class="bg-primary h-1.5 rounded-full" style="width: 45%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between items-center">
+                            <span class="text-xs text-muted-foreground">Network I/O</span>
+                            <span class="text-xs font-mono text-success" data-bind="system.network">2.1 Gbps</span>
+                        </div>
+                        <div class="w-full bg-secondary rounded-full h-1.5">
+                            <div class="bg-success h-1.5 rounded-full" style="width: 85%"></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: SystemStatus -->
+            </aside>
+            <!-- @END_COMPONENT: Sidebar -->
+
+            <!-- @COMPONENT: MainContent -->
+            <main class="flex-1 p-6 overflow-y-auto bg-background">
+                
+                <!-- @COMPONENT: DashboardHeader -->
+                <div class="mb-8">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-foreground mb-2">Security Dashboard</h2>
+                            <p class="text-muted-foreground">Real-time monitoring and threat detection</p>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3">
+                            <!-- @COMPONENT: SearchFilter -->
+                            <div class="relative">
+                                <i class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground text-sm"></i>
+                                <input type="text" placeholder="Search alerts, IPs, rules..." 
+                                       class="bg-input border border-border rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring w-80" 
+                                       data-mock="true">
+                            </div>
+                            
+                            <button class="bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/80 transition-colors flex items-center space-x-2" 
+                                    data-event="click:exportReport" data-mock="true">
+                                <i class="fas fa-download text-sm"></i>
+                                <span>Export Report</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- @COMPONENT: QuickStats -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="bg-card border border-border rounded-lg p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-muted-foreground">Active Alerts</p>
+                                    <p class="text-2xl font-bold text-destructive" data-bind="stats.activeAlerts">268</p>
+                                </div>
+                                <div class="w-12 h-12 bg-destructive/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-exclamation-triangle text-destructive text-lg"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-2">
+                                <span class="text-destructive">+12%</span> from last hour
+                            </p>
+                        </div>
+                        
+                        <div class="bg-card border border-border rounded-lg p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-muted-foreground">Events/Sec</p>
+                                    <p class="text-2xl font-bold text-primary" data-bind="stats.eventsPerSecond">1,247</p>
+                                </div>
+                                <div class="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-chart-line text-primary text-lg"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-2">
+                                <span class="text-success">-3%</span> from average
+                            </p>
+                        </div>
+                        
+                        <div class="bg-card border border-border rounded-lg p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-muted-foreground">Honeypot Hits</p>
+                                    <p class="text-2xl font-bold text-warning" data-bind="stats.honeypotHits">89</p>
+                                </div>
+                                <div class="w-12 h-12 bg-warning/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-spider text-warning text-lg"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-2">
+                                <span class="text-warning">+24%</span> from yesterday
+                            </p>
+                        </div>
+                        
+                        <div class="bg-card border border-border rounded-lg p-4">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-muted-foreground">Blocked IPs</p>
+                                    <p class="text-2xl font-bold text-success" data-bind="stats.blockedIps">2,156</p>
+                                </div>
+                                <div class="w-12 h-12 bg-success/10 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-ban text-success text-lg"></i>
+                                </div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-2">
+                                <span class="text-success">+8%</span> from last 24h
+                            </p>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: QuickStats -->
+                </div>
+                <!-- @END_COMPONENT: DashboardHeader -->
+
+                <!-- @COMPONENT: MainDashboardGrid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+                    
+                    <!-- @COMPONENT: RecentAlertsPanel -->
+                    <div class="lg:col-span-2 bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-foreground">Recent Security Alerts</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="text-xs bg-muted text-muted-foreground px-2 py-1 rounded hover:bg-muted/80 transition-colors" data-mock="true">
+                                        Auto-refresh: ON
+                                    </button>
+                                    <button class="text-xs bg-secondary text-secondary-foreground px-2 py-1 rounded hover:bg-secondary/80 transition-colors" data-mock="true">
+                                        Filter
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="max-h-96 overflow-y-auto">
+                            <!-- @MAP: recentAlerts.map(alert => ( -->
+                            <div class="p-4 border-b border-border hover:bg-muted/20 transition-colors" data-mock="true">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-destructive rounded-full mt-2 pulse-dot"></div>
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2 mb-1">
+                                                <span class="text-sm font-semibold text-foreground" data-bind="alert.title">SQL Injection Attempt Detected</span>
+                                                <span class="text-xs bg-destructive text-destructive-foreground px-2 py-0.5 rounded-full">HIGH</span>
+                                            </div>
+                                            <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="alert.description">
+                                                Source: 192.168.1.105 → Target: web-server-01 (10.0.1.50:80)
+                                            </p>
+                                            <div class="flex items-center space-x-4 text-xs text-muted-foreground">
+                                                <span data-bind="alert.time">2024-01-15 14:23:17</span>
+                                                <span data-bind="alert.rule">Rule: ET ATTACK_RESPONSE SQL Injection</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:viewAlertDetails" data-mock="true">
+                                        <i class="fas fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 border-b border-border hover:bg-muted/20 transition-colors" data-mock="true">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-warning rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2 mb-1">
+                                                <span class="text-sm font-semibold text-foreground" data-bind="alert.title">Suspicious Port Scan</span>
+                                                <span class="text-xs bg-warning text-black px-2 py-0.5 rounded-full">MEDIUM</span>
+                                            </div>
+                                            <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="alert.description">
+                                                Source: 203.0.113.45 → Multiple targets on ports 22, 80, 443, 3389
+                                            </p>
+                                            <div class="flex items-center space-x-4 text-xs text-muted-foreground">
+                                                <span data-bind="alert.time">2024-01-15 14:21:43</span>
+                                                <span data-bind="alert.rule">Rule: ET SCAN Port Scan Detected</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:viewAlertDetails" data-mock="true">
+                                        <i class="fas fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 border-b border-border hover:bg-muted/20 transition-colors" data-mock="true">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-primary rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2 mb-1">
+                                                <span class="text-sm font-semibold text-foreground" data-bind="alert.title">Honeypot Interaction</span>
+                                                <span class="text-xs bg-primary text-primary-foreground px-2 py-0.5 rounded-full">INFO</span>
+                                            </div>
+                                            <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="alert.description">
+                                                SSH login attempt on honeypot-ssh-01 from 198.51.100.23
+                                            </p>
+                                            <div class="flex items-center space-x-4 text-xs text-muted-foreground">
+                                                <span data-bind="alert.time">2024-01-15 14:19:12</span>
+                                                <span data-bind="alert.rule">Rule: HONEYPOT SSH Access</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:viewAlertDetails" data-mock="true">
+                                        <i class="fas fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="p-4 hover:bg-muted/20 transition-colors" data-mock="true">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-start space-x-3">
+                                        <div class="w-2 h-2 bg-success rounded-full mt-2"></div>
+                                        <div class="flex-1">
+                                            <div class="flex items-center space-x-2 mb-1">
+                                                <span class="text-sm font-semibold text-foreground" data-bind="alert.title">Rule Update Completed</span>
+                                                <span class="text-xs bg-success text-white px-2 py-0.5 rounded-full">LOW</span>
+                                            </div>
+                                            <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="alert.description">
+                                                Updated 47 rules from Emerging Threats ruleset
+                                            </p>
+                                            <div class="flex items-center space-x-4 text-xs text-muted-foreground">
+                                                <span data-bind="alert.time">2024-01-15 14:15:30</span>
+                                                <span data-bind="alert.rule">System: Automatic Update</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:viewAlertDetails" data-mock="true">
+                                        <i class="fas fa-chevron-right text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: RecentAlertsPanel -->
+
+                    <!-- @COMPONENT: ThreatMapPanel -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <h3 class="text-lg font-semibold text-foreground">Threat Geography</h3>
+                        </div>
+                        <div class="p-6">
+                            <!-- World map visualization placeholder -->
+                            <!-- A world map showing cyber attack origins with red dots indicating threat sources -->
+                            <div class="relative w-full h-64 bg-secondary/20 rounded-lg overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?ixlib=rb-4.0.3&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=800&h=400" 
+                                     alt="World map for threat visualization" 
+                                     class="w-full h-full object-cover opacity-30" data-mock-image="true" 
+                                     data-implementation="Replace with interactive threat map component">
+                                
+                                <!-- Threat indicators overlay -->
+                                <div class="absolute inset-0">
+                                    <div class="absolute top-1/4 left-1/3 w-3 h-3 bg-destructive rounded-full pulse-dot" title="Russia - 23 attacks"></div>
+                                    <div class="absolute top-1/3 left-1/4 w-2 h-2 bg-warning rounded-full" title="China - 15 attacks"></div>
+                                    <div class="absolute top-1/2 left-1/6 w-2 h-2 bg-destructive rounded-full pulse-dot" title="North Korea - 8 attacks"></div>
+                                    <div class="absolute top-2/3 left-1/5 w-1 h-1 bg-warning rounded-full" title="Brazil - 3 attacks"></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Top Threat Countries -->
+                            <div class="mt-4 space-y-2">
+                                <h4 class="text-sm font-semibold text-foreground mb-3">Top Threat Origins</h4>
+                                
+                                <!-- @MAP: threatCountries.map(country => ( -->
+                                <div class="flex items-center justify-between py-2" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-2 h-2 bg-destructive rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="country.name">Russia</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="country.attacks">23 attacks</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between py-2" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-2 h-2 bg-warning rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="country.name">China</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="country.attacks">15 attacks</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between py-2" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-2 h-2 bg-destructive rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="country.name">North Korea</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="country.attacks">8 attacks</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: ThreatMapPanel -->
+                </div>
+
+                <!-- @COMPONENT: ChartsSection -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    
+                    <!-- @COMPONENT: TrafficAnalysisChart -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-foreground">Network Traffic Analysis</h3>
+                                <select class="bg-input border border-border rounded text-xs px-2 py-1 text-foreground" data-mock="true">
+                                    <option>Last 24 Hours</option>
+                                    <option>Last 7 Days</option>
+                                    <option>Last 30 Days</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <!-- Chart placeholder -->
+                            <div class="w-full h-64 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                <div class="text-center">
+                                    <i class="fas fa-chart-area text-4xl text-muted-foreground mb-2"></i>
+                                    <p class="text-sm text-muted-foreground">Real-time Traffic Chart</p>
+                                    <p class="text-xs text-muted-foreground mt-1"><!-- @FUNCTIONALITY: Implement time-series chart for network traffic visualization --></p>
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-4 mt-4">
+                                <div class="text-center">
+                                    <p class="text-xs text-muted-foreground">Inbound</p>
+                                    <p class="text-lg font-bold text-primary" data-bind="traffic.inbound">2.3 GB/s</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-muted-foreground">Outbound</p>
+                                    <p class="text-lg font-bold text-secondary-foreground" data-bind="traffic.outbound">1.8 GB/s</p>
+                                </div>
+                                <div class="text-center">
+                                    <p class="text-xs text-muted-foreground">Blocked</p>
+                                    <p class="text-lg font-bold text-destructive" data-bind="traffic.blocked">0.5 GB/s</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: TrafficAnalysisChart -->
+
+                    <!-- @COMPONENT: AttackTypesChart -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <h3 class="text-lg font-semibold text-foreground">Attack Types Distribution</h3>
+                        </div>
+                        <div class="p-6">
+                            <!-- Donut chart placeholder -->
+                            <div class="w-full h-64 bg-secondary/10 rounded-lg flex items-center justify-center">
+                                <div class="text-center">
+                                    <i class="fas fa-chart-pie text-4xl text-muted-foreground mb-2"></i>
+                                    <p class="text-sm text-muted-foreground">Attack Distribution Chart</p>
+                                    <p class="text-xs text-muted-foreground mt-1"><!-- @FUNCTIONALITY: Implement donut chart for attack type distribution --></p>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-3 mt-4">
+                                <!-- @MAP: attackTypes.map(type => ( -->
+                                <div class="flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-destructive rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="attackType.name">SQL Injection</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="attackType.percentage">34%</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-warning rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="attackType.name">Port Scan</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="attackType.percentage">28%</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="attackType.name">Brute Force</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="attackType.percentage">19%</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-success rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="attackType.name">DDoS</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="attackType.percentage">12%</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between" data-mock="true">
+                                    <div class="flex items-center space-x-3">
+                                        <div class="w-3 h-3 bg-muted-foreground rounded-full"></div>
+                                        <span class="text-sm text-foreground" data-bind="attackType.name">Other</span>
+                                    </div>
+                                    <span class="text-sm font-mono text-muted-foreground" data-bind="attackType.percentage">7%</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: AttackTypesChart -->
+                </div>
+                <!-- @END_COMPONENT: ChartsSection -->
+
+                <!-- @COMPONENT: DetailedPanelsSection -->
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    
+                    <!-- @COMPONENT: HoneypotActivityPanel -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-foreground">Honeypot Activity</h3>
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xs bg-warning/10 text-warning px-2 py-1 rounded">Live Feed</span>
+                                    <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:configureHoneypot" data-mock="true">
+                                        <i class="fas fa-cog text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+                                <div class="text-center p-3 bg-muted/20 rounded-lg">
+                                    <p class="text-xs text-muted-foreground">SSH Interactions</p>
+                                    <p class="text-xl font-bold text-primary" data-bind="honeypot.ssh">42</p>
+                                </div>
+                                <div class="text-center p-3 bg-muted/20 rounded-lg">
+                                    <p class="text-xs text-muted-foreground">HTTP Probes</p>
+                                    <p class="text-xl font-bold text-warning" data-bind="honeypot.http">28</p>
+                                </div>
+                                <div class="text-center p-3 bg-muted/20 rounded-lg">
+                                    <p class="text-xs text-muted-foreground">FTP Attempts</p>
+                                    <p class="text-xl font-bold text-success" data-bind="honeypot.ftp">14</p>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <h4 class="text-sm font-semibold text-foreground">Recent Interactions</h4>
+                                
+                                <!-- @MAP: honeypotLogs.map(log => ( -->
+                                <div class="flex items-center space-x-3 p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="w-2 h-2 bg-primary rounded-full"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-2 mb-1">
+                                            <span class="text-sm font-medium text-foreground" data-bind="log.service">SSH</span>
+                                            <span class="text-xs text-muted-foreground font-mono" data-bind="log.ip">198.51.100.23</span>
+                                        </div>
+                                        <p class="text-xs text-muted-foreground" data-bind="log.details">Login attempt: admin/password123</p>
+                                    </div>
+                                    <span class="text-xs text-muted-foreground" data-bind="log.time">2m ago</span>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3 p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="w-2 h-2 bg-warning rounded-full"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-2 mb-1">
+                                            <span class="text-sm font-medium text-foreground" data-bind="log.service">HTTP</span>
+                                            <span class="text-xs text-muted-foreground font-mono" data-bind="log.ip">203.0.113.15</span>
+                                        </div>
+                                        <p class="text-xs text-muted-foreground" data-bind="log.details">GET /admin/config.php</p>
+                                    </div>
+                                    <span class="text-xs text-muted-foreground" data-bind="log.time">5m ago</span>
+                                </div>
+                                
+                                <div class="flex items-center space-x-3 p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="w-2 h-2 bg-success rounded-full"></div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center space-x-2 mb-1">
+                                            <span class="text-sm font-medium text-foreground" data-bind="log.service">FTP</span>
+                                            <span class="text-xs text-muted-foreground font-mono" data-bind="log.ip">192.0.2.45</span>
+                                        </div>
+                                        <p class="text-xs text-muted-foreground" data-bind="log.details">Anonymous login attempt</p>
+                                    </div>
+                                    <span class="text-xs text-muted-foreground" data-bind="log.time">8m ago</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: HoneypotActivityPanel -->
+
+                    <!-- @COMPONENT: RuleManagementPanel -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-semibold text-foreground">Rule Management</h3>
+                                <div class="flex items-center space-x-2">
+                                    <button class="bg-primary text-primary-foreground px-3 py-1 rounded text-xs font-medium hover:bg-primary/80 transition-colors" 
+                                            data-event="click:addRule" data-mock="true">
+                                        <i class="fas fa-plus mr-1"></i> Add Rule
+                                    </button>
+                                    <button class="bg-secondary text-secondary-foreground px-3 py-1 rounded text-xs font-medium hover:bg-secondary/80 transition-colors" 
+                                            data-event="click:updateRules" data-mock="true">
+                                        <i class="fas fa-sync-alt mr-1"></i> Update
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="p-6">
+                            <div class="grid grid-cols-2 gap-4 mb-6">
+                                <div class="text-center p-3 bg-muted/20 rounded-lg">
+                                    <p class="text-xs text-muted-foreground">Active Rules</p>
+                                    <p class="text-xl font-bold text-success" data-bind="rules.active">2,847</p>
+                                </div>
+                                <div class="text-center p-3 bg-muted/20 rounded-lg">
+                                    <p class="text-xs text-muted-foreground">Custom Rules</p>
+                                    <p class="text-xl font-bold text-primary" data-bind="rules.custom">156</p>
+                                </div>
+                            </div>
+                            
+                            <div class="space-y-3">
+                                <h4 class="text-sm font-semibold text-foreground">Recently Modified Rules</h4>
+                                
+                                <!-- @MAP: recentRules.map(rule => ( -->
+                                <div class="p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-foreground" data-bind="rule.name">ET TROJAN Suspicious Outbound Connection</span>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="text-xs bg-success/10 text-success px-2 py-0.5 rounded">ENABLED</span>
+                                            <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:editRule" data-mock="true">
+                                                <i class="fas fa-edit text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="rule.signature">
+                                        alert tcp $HOME_NET any -> $EXTERNAL_NET any (msg:"ET TROJAN..."; sid:2012345;)
+                                    </p>
+                                    <div class="flex items-center justify-between text-xs text-muted-foreground">
+                                        <span data-bind="rule.modified">Modified: 2h ago</span>
+                                        <span data-bind="rule.matches">Matches: 12</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-foreground" data-bind="rule.name">CUSTOM Honeypot SSH Alert</span>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="text-xs bg-success/10 text-success px-2 py-0.5 rounded">ENABLED</span>
+                                            <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:editRule" data-mock="true">
+                                                <i class="fas fa-edit text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="rule.signature">
+                                        alert tcp any any -> $HONEYPOT_NET 22 (msg:"Honeypot SSH access"; sid:9000001;)
+                                    </p>
+                                    <div class="flex items-center justify-between text-xs text-muted-foreground">
+                                        <span data-bind="rule.modified">Modified: 1d ago</span>
+                                        <span data-bind="rule.matches">Matches: 89</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="p-3 bg-muted/10 rounded-lg" data-mock="true">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="text-sm font-medium text-foreground" data-bind="rule.name">ET SCAN Nmap OS Detection</span>
+                                        <div class="flex items-center space-x-2">
+                                            <span class="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded">DISABLED</span>
+                                            <button class="text-muted-foreground hover:text-foreground transition-colors" data-event="click:editRule" data-mock="true">
+                                                <i class="fas fa-edit text-xs"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p class="text-xs text-muted-foreground font-mono mb-2" data-bind="rule.signature">
+                                        alert tcp any any -> $HOME_NET any (msg:"ET SCAN Nmap..."; sid:2001219;)
+                                    </p>
+                                    <div class="flex items-center justify-between text-xs text-muted-foreground">
+                                        <span data-bind="rule.modified">Modified: 3d ago</span>
+                                        <span data-bind="rule.matches">Matches: 0</span>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: RuleManagementPanel -->
+                </div>
+                <!-- @END_COMPONENT: DetailedPanelsSection -->
+
+                <!-- @COMPONENT: LogAnalysisSection -->
+                <div class="bg-card border border-border rounded-lg mb-8">
+                    <div class="p-6 border-b border-border">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-foreground">Live Log Analysis</h3>
+                            <div class="flex items-center space-x-2">
+                                <div class="flex items-center space-x-2">
+                                    <label class="text-xs text-muted-foreground">Filter:</label>
+                                    <select class="bg-input border border-border rounded text-xs px-2 py-1 text-foreground" data-mock="true">
+                                        <option>All Events</option>
+                                        <option>Alerts Only</option>
+                                        <option>Dropped</option>
+                                        <option>Allowed</option>
+                                    </select>
+                                </div>
+                                <button class="bg-secondary text-secondary-foreground px-3 py-1 rounded text-xs font-medium hover:bg-secondary/80 transition-colors" 
+                                        data-event="click:pauseLogs" data-mock="true">
+                                    <i class="fas fa-pause mr-1"></i> Pause
+                                </button>
+                                <button class="bg-primary text-primary-foreground px-3 py-1 rounded text-xs font-medium hover:bg-primary/80 transition-colors" 
+                                        data-event="click:exportLogs" data-mock="true">
+                                    <i class="fas fa-download mr-1"></i> Export
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-6">
+                        <div class="bg-secondary/20 rounded-lg p-4 max-h-80 overflow-y-auto font-mono text-xs">
+                            <!-- @MAP: logEntries.map(entry => ( -->
+                            <div class="flex items-start space-x-3 py-1 hover:bg-muted/10 rounded transition-colors" data-mock="true">
+                                <span class="text-muted-foreground shrink-0" data-bind="log.timestamp">14:23:17.543</span>
+                                <span class="text-destructive shrink-0" data-bind="log.level">[ALERT]</span>
+                                <span class="text-primary shrink-0" data-bind="log.source">192.168.1.105</span>
+                                <span class="text-muted-foreground shrink-0">→</span>
+                                <span class="text-warning shrink-0" data-bind="log.destination">10.0.1.50:80</span>
+                                <span class="text-foreground" data-bind="log.message">SQL injection attempt detected in POST data</span>
+                            </div>
+                            
+                            <div class="flex items-start space-x-3 py-1 hover:bg-muted/10 rounded transition-colors" data-mock="true">
+                                <span class="text-muted-foreground shrink-0" data-bind="log.timestamp">14:23:15.210</span>
+                                <span class="text-warning shrink-0" data-bind="log.level">[DROP]</span>
+                                <span class="text-primary shrink-0" data-bind="log.source">203.0.113.45</span>
+                                <span class="text-muted-foreground shrink-0">→</span>
+                                <span class="text-warning shrink-0" data-bind="log.destination">10.0.1.100:22</span>
+                                <span class="text-foreground" data-bind="log.message">Dropped connection due to rate limiting</span>
+                            </div>
+                            
+                            <div class="flex items-start space-x-3 py-1 hover:bg-muted/10 rounded transition-colors" data-mock="true">
+                                <span class="text-muted-foreground shrink-0" data-bind="log.timestamp">14:23:12.891</span>
+                                <span class="text-primary shrink-0" data-bind="log.level">[INFO]</span>
+                                <span class="text-primary shrink-0" data-bind="log.source">198.51.100.23</span>
+                                <span class="text-muted-foreground shrink-0">→</span>
+                                <span class="text-warning shrink-0" data-bind="log.destination">honeypot-ssh:22</span>
+                                <span class="text-foreground" data-bind="log.message">SSH connection established to honeypot</span>
+                            </div>
+                            
+                            <div class="flex items-start space-x-3 py-1 hover:bg-muted/10 rounded transition-colors" data-mock="true">
+                                <span class="text-muted-foreground shrink-0" data-bind="log.timestamp">14:23:08.456</span>
+                                <span class="text-success shrink-0" data-bind="log.level">[PASS]</span>
+                                <span class="text-primary shrink-0" data-bind="log.source">10.0.1.25</span>
+                                <span class="text-muted-foreground shrink-0">→</span>
+                                <span class="text-warning shrink-0" data-bind="log.destination">8.8.8.8:53</span>
+                                <span class="text-foreground" data-bind="log.message">DNS query allowed</span>
+                            </div>
+                            
+                            <div class="flex items-start space-x-3 py-1 hover:bg-muted/10 rounded transition-colors" data-mock="true">
+                                <span class="text-muted-foreground shrink-0" data-bind="log.timestamp">14:23:04.123</span>
+                                <span class="text-destructive shrink-0" data-bind="log.level">[ALERT]</span>
+                                <span class="text-primary shrink-0" data-bind="log.source">198.51.100.99</span>
+                                <span class="text-muted-foreground shrink-0">→</span>
+                                <span class="text-warning shrink-0" data-bind="log.destination">10.0.1.50:443</span>
+                                <span class="text-foreground" data-bind="log.message">TLS certificate validation bypass attempt</span>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                        
+                        <div class="mt-4 flex items-center justify-between text-xs text-muted-foreground">
+                            <span>Showing last 1000 events | Auto-refresh: ON</span>
+                            <div class="flex items-center space-x-2">
+                                <span>Rate: <span class="text-primary font-semibold" data-bind="logs.rate">47 events/sec</span></span>
+                                <button class="text-primary hover:text-primary/80 transition-colors" data-event="click:toggleAutoScroll" data-mock="true">
+                                    <i class="fas fa-arrow-down"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: LogAnalysisSection -->
+
+                <!-- @COMPONENT: PerformanceMetricsSection -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    
+                    <!-- @COMPONENT: ProcessingMetrics -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <h3 class="text-lg font-semibold text-foreground">Processing Metrics</h3>
+                        </div>
+                        <div class="p-6 space-y-4">
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-muted-foreground">Packet Processing Rate</span>
+                                <span class="text-sm font-mono text-primary" data-bind="metrics.packetRate">1.2M pps</span>
+                            </div>
+                            <div class="w-full bg-secondary rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: 78%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-muted-foreground">Rule Processing Load</span>
+                                <span class="text-sm font-mono text-warning" data-bind="metrics.ruleLoad">67%</span>
+                            </div>
+                            <div class="w-full bg-secondary rounded-full h-2">
+                                <div class="bg-warning h-2 rounded-full" style="width: 67%"></div>
+                            </div>
+                            
+                            <div class="flex justify-between items-center">
+                                <span class="text-sm text-muted-foreground">Detection Accuracy</span>
+                                <span class="text-sm font-mono text-success" data-bind="metrics.accuracy">94.2%</span>
+                            </div>
+                            <div class="w-full bg-secondary rounded-full h-2">
+                                <div class="bg-success h-2 rounded-full" style="width: 94%"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: ProcessingMetrics -->
+
+                    <!-- @COMPONENT: TopTargets -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <h3 class="text-lg font-semibold text-foreground">Top Targets</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="space-y-3">
+                                <!-- @MAP: topTargets.map(target => ( -->
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-medium text-foreground" data-bind="target.name">web-server-01</span>
+                                        <p class="text-xs text-muted-foreground font-mono" data-bind="target.ip">10.0.1.50</p>
+                                    </div>
+                                    <span class="text-sm font-mono text-destructive" data-bind="target.attacks">89</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-medium text-foreground" data-bind="target.name">db-server-02</span>
+                                        <p class="text-xs text-muted-foreground font-mono" data-bind="target.ip">10.0.1.60</p>
+                                    </div>
+                                    <span class="text-sm font-mono text-warning" data-bind="target.attacks">56</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-medium text-foreground" data-bind="target.name">honeypot-ssh-01</span>
+                                        <p class="text-xs text-muted-foreground font-mono" data-bind="target.ip">10.0.2.10</p>
+                                    </div>
+                                    <span class="text-sm font-mono text-primary" data-bind="target.attacks">42</span>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-medium text-foreground" data-bind="target.name">mail-server-01</span>
+                                        <p class="text-xs text-muted-foreground font-mono" data-bind="target.ip">10.0.1.70</p>
+                                    </div>
+                                    <span class="text-sm font-mono text-success" data-bind="target.attacks">23</span>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: TopTargets -->
+
+                    <!-- @COMPONENT: TopAttackers -->
+                    <div class="bg-card border border-border rounded-lg">
+                        <div class="p-6 border-b border-border">
+                            <h3 class="text-lg font-semibold text-foreground">Top Attackers</h3>
+                        </div>
+                        <div class="p-6">
+                            <div class="space-y-3">
+                                <!-- @MAP: topAttackers.map(attacker => ( -->
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-mono text-foreground" data-bind="attacker.ip">192.168.1.105</span>
+                                        <p class="text-xs text-muted-foreground" data-bind="attacker.country">🇷🇺 Russia</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-sm font-mono text-destructive" data-bind="attacker.attacks">127</span>
+                                        <p class="text-xs text-muted-foreground">attacks</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-mono text-foreground" data-bind="attacker.ip">203.0.113.45</span>
+                                        <p class="text-xs text-muted-foreground" data-bind="attacker.country">🇨🇳 China</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-sm font-mono text-warning" data-bind="attacker.attacks">89</span>
+                                        <p class="text-xs text-muted-foreground">attacks</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-mono text-foreground" data-bind="attacker.ip">198.51.100.23</span>
+                                        <p class="text-xs text-muted-foreground" data-bind="attacker.country">🇰🇵 North Korea</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-sm font-mono text-primary" data-bind="attacker.attacks">67</span>
+                                        <p class="text-xs text-muted-foreground">attacks</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 bg-muted/10 rounded" data-mock="true">
+                                    <div>
+                                        <span class="text-sm font-mono text-foreground" data-bind="attacker.ip">192.0.2.15</span>
+                                        <p class="text-xs text-muted-foreground" data-bind="attacker.country">🇮🇷 Iran</p>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-sm font-mono text-success" data-bind="attacker.attacks">34</span>
+                                        <p class="text-xs text-muted-foreground">attacks</p>
+                                    </div>
+                                </div>
+                                <!-- @END_MAP )) -->
+                            </div>
+                        </div>
+                    </div>
+                    <!-- @END_COMPONENT: TopAttackers -->
+                </div>
+                <!-- @END_COMPONENT: PerformanceMetricsSection -->
+
+            </main>
+            <!-- @END_COMPONENT: MainContent -->
+        </div>
+    </div>
+    <!-- @END_COMPONENT: MainLayout -->
+
+    <script>
+        (function() {
+            // TODO: Implement WebSocket connection for real-time updates
+            // TODO: Implement chart libraries (Chart.js, D3.js) for data visualization
+            // TODO: Implement filtering and search functionality
+            // TODO: Implement alert management system
+            // TODO: Implement export functionality
+            // TODO: Implement rule management CRUD operations
+            
+            // Mock real-time updates for demonstration
+            let alertCount = 268;
+            let eventRate = 1247;
+            
+            function updateMockData() {
+                // Simulate real-time data updates
+                alertCount += Math.floor(Math.random() * 3) - 1;
+                eventRate += Math.floor(Math.random() * 100) - 50;
+                
+                const alertElements = document.querySelectorAll('[data-bind="stats.activeAlerts"]');
+                const rateElements = document.querySelectorAll('[data-bind="stats.eventsPerSecond"]');
+                
+                alertElements.forEach(el => {
+                    if (el) el.textContent = alertCount.toString();
+                });
+                
+                rateElements.forEach(el => {
+                    if (el) el.textContent = eventRate.toLocaleString();
+                });
+            }
+            
+            // Update every 5 seconds for demo purposes
+            setInterval(updateMockData, 5000);
+            
+            // Mock event handlers
+            document.addEventListener('click', function(e) {
+                const button = e.target.closest('[data-event]');
+                if (button) {
+                    const [event, handler] = button.getAttribute('data-event').split(':');
+                    console.log(`Event triggered: ${handler}`);
+                    // TODO: Implement actual event handlers
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
