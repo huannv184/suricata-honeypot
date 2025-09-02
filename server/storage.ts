@@ -20,6 +20,17 @@ import {
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 
+// Helper function to convert undefined to null for database compatibility
+function normalizeNullable<T extends Record<string, any>>(obj: T): T {
+  const normalized = { ...obj };
+  for (const key in normalized) {
+    if (normalized[key] === undefined) {
+      normalized[key] = null as any;
+    }
+  }
+  return normalized;
+}
+
 // Interface for storage operations
 export interface IStorage {
   // User operations (mandatory for Replit Auth)
@@ -65,8 +76,9 @@ export class MemStorage implements IStorage {
   private systemMetrics: Map<string, SystemMetrics> = new Map();
 
   constructor() {
-    // Initialize with some default rules
+    // Initialize with some default rules and mock data
     this.initializeDefaultRules();
+    this.initializeMockData();
   }
 
   private initializeDefaultRules() {
@@ -102,14 +114,126 @@ export class MemStorage implements IStorage {
 
     defaultRules.forEach(rule => {
       const id = randomUUID();
-      const fullRule: SuricataRule = {
+      const fullRule: SuricataRule = normalizeNullable({
         ...rule,
         id,
         lastModified: new Date(),
         createdAt: new Date(),
-      };
+      });
       this.suricataRules.set(id, fullRule);
     });
+  }
+
+  private initializeMockData() {
+    // Create sample alerts
+    const sampleAlerts: InsertAlert[] = [
+      {
+        severity: "high",
+        title: "Suspicious SSH Connection Attempt",
+        description: "Multiple failed SSH login attempts from IP 192.168.1.100",
+        sourceIp: "192.168.1.100",
+        destinationIp: "10.0.0.1",
+        destinationPort: 22,
+        rule: "ET TROJAN SSH Brute Force",
+        ruleId: "2012345",
+        isResolved: false
+      },
+      {
+        severity: "medium", 
+        title: "Port Scan Detected",
+        description: "Nmap scan detected from external IP",
+        sourceIp: "45.32.123.45",
+        destinationIp: "10.0.0.5",
+        destinationPort: null,
+        rule: "ET SCAN Nmap OS Detection",
+        ruleId: "2001219",
+        isResolved: false
+      },
+      {
+        severity: "low",
+        title: "Honeypot HTTP Access",
+        description: "Suspicious HTTP request to honeypot service",
+        sourceIp: "172.16.0.50",
+        destinationIp: "10.0.0.10",
+        destinationPort: 80,
+        rule: "CUSTOM Honeypot HTTP Alert",
+        ruleId: "9000002",
+        isResolved: true
+      }
+    ];
+
+    sampleAlerts.forEach(alert => this.createAlert(alert));
+
+    // Create sample honeypot interactions
+    const sampleInteractions: InsertHoneypotInteraction[] = [
+      {
+        service: "ssh",
+        sourceIp: "45.76.123.98",
+        sourcePort: 54321,
+        destinationPort: 22,
+        protocol: "tcp",
+        details: "Login attempt: admin/password123",
+        geoLocation: { country: "Unknown", city: "Unknown" }
+      },
+      {
+        service: "http",
+        sourceIp: "192.168.1.200", 
+        sourcePort: 47832,
+        destinationPort: 80,
+        protocol: "tcp",
+        details: "GET /admin.php HTTP/1.1",
+        geoLocation: { country: "US", city: "New York" }
+      },
+      {
+        service: "ftp",
+        sourceIp: "203.0.113.45",
+        sourcePort: 38291,
+        destinationPort: 21,
+        protocol: "tcp", 
+        details: "Anonymous FTP connection attempt",
+        geoLocation: { country: "CN", city: "Beijing" }
+      }
+    ];
+
+    sampleInteractions.forEach(interaction => this.createHoneypotInteraction(interaction));
+
+    // Create sample network traffic
+    const sampleTraffic: InsertNetworkTraffic[] = [
+      {
+        sourceIp: "10.0.0.15",
+        destinationIp: "8.8.8.8",
+        sourcePort: 49152,
+        destinationPort: 53,
+        protocol: "udp",
+        bytes: 128,
+        packets: 2,
+        action: "allowed"
+      },
+      {
+        sourceIp: "192.168.1.100",
+        destinationIp: "10.0.0.1",
+        sourcePort: 54321,
+        destinationPort: 22,
+        protocol: "tcp",
+        bytes: 2048,
+        packets: 15,
+        action: "blocked"
+      }
+    ];
+
+    sampleTraffic.forEach(traffic => this.createNetworkTraffic(traffic));
+
+    // Create sample system metrics
+    const sampleMetrics: InsertSystemMetrics = {
+      cpuUsage: 45,
+      memoryUsage: 67,
+      networkIo: 1024,
+      packetProcessingRate: 15000,
+      ruleProcessingLoad: 23,
+      detectionAccuracy: 95
+    };
+
+    this.createSystemMetrics(sampleMetrics);
   }
 
   // User operations
@@ -129,12 +253,12 @@ export class MemStorage implements IStorage {
       this.users.set(existingUser.id, updatedUser);
       return updatedUser;
     } else {
-      const newUser: User = {
+      const newUser: User = normalizeNullable({
         ...userData,
         id: userData.id || randomUUID(),
         createdAt: new Date(),
         updatedAt: new Date(),
-      };
+      });
       this.users.set(newUser.id, newUser);
       return newUser;
     }
@@ -149,11 +273,11 @@ export class MemStorage implements IStorage {
 
   async createAlert(alert: InsertAlert): Promise<Alert> {
     const id = randomUUID();
-    const newAlert: Alert = {
+    const newAlert: Alert = normalizeNullable({
       ...alert,
       id,
       createdAt: new Date(),
-    };
+    });
     this.alerts.set(id, newAlert);
     return newAlert;
   }
@@ -180,11 +304,11 @@ export class MemStorage implements IStorage {
 
   async createHoneypotInteraction(interaction: InsertHoneypotInteraction): Promise<HoneypotInteraction> {
     const id = randomUUID();
-    const newInteraction: HoneypotInteraction = {
+    const newInteraction: HoneypotInteraction = normalizeNullable({
       ...interaction,
       id,
       createdAt: new Date(),
-    };
+    });
     this.honeypotInteractions.set(id, newInteraction);
     return newInteraction;
   }
@@ -198,11 +322,11 @@ export class MemStorage implements IStorage {
 
   async createNetworkTraffic(traffic: InsertNetworkTraffic): Promise<NetworkTraffic> {
     const id = randomUUID();
-    const newTraffic: NetworkTraffic = {
+    const newTraffic: NetworkTraffic = normalizeNullable({
       ...traffic,
       id,
       createdAt: new Date(),
-    };
+    });
     this.networkTraffic.set(id, newTraffic);
     return newTraffic;
   }
@@ -215,12 +339,12 @@ export class MemStorage implements IStorage {
 
   async createRule(rule: InsertSuricataRule): Promise<SuricataRule> {
     const id = randomUUID();
-    const newRule: SuricataRule = {
+    const newRule: SuricataRule = normalizeNullable({
       ...rule,
       id,
       lastModified: new Date(),
       createdAt: new Date(),
-    };
+    });
     this.suricataRules.set(id, newRule);
     return newRule;
   }
@@ -252,11 +376,11 @@ export class MemStorage implements IStorage {
 
   async createSystemMetrics(metrics: InsertSystemMetrics): Promise<SystemMetrics> {
     const id = randomUUID();
-    const newMetrics: SystemMetrics = {
+    const newMetrics: SystemMetrics = normalizeNullable({
       ...metrics,
       id,
       createdAt: new Date(),
-    };
+    });
     this.systemMetrics.set(id, newMetrics);
     return newMetrics;
   }
