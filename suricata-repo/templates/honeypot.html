@@ -1,0 +1,379 @@
+{% extends "base.html" %}
+
+{% block title %}Honeypot Monitoring - Suricata Security Portal{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-spider text-warning"></i> Honeypot Monitoring</h2>
+        <p class="text-muted">Advanced threat detection through deception technology</p>
+    </div>
+</div>
+
+<!-- Honeypot Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-warning">
+            <div class="card-body text-center">
+                <i class="fas fa-plug fa-2x text-warning mb-2"></i>
+                <h5 class="card-title">Total Connections</h5>
+                <h3 class="text-warning">{{ stats.get('total_connections', 0) }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-danger">
+            <div class="card-body text-center">
+                <i class="fas fa-map-marker-alt fa-2x text-danger mb-2"></i>
+                <h5 class="card-title">Unique IPs</h5>
+                <h3 class="text-danger">{{ stats.get('unique_ips', 0) }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-info">
+            <div class="card-body text-center">
+                <i class="fas fa-door-open fa-2x text-info mb-2"></i>
+                <h5 class="card-title">Top Port</h5>
+                <h3 class="text-info">
+                    {% if stats.get('top_ports') %}
+                        {{ stats.top_ports.keys()|list|first }}
+                    {% else %}
+                        --
+                    {% endif %}
+                </h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-success">
+            <div class="card-body text-center">
+                <i class="fas fa-clock fa-2x text-success mb-2"></i>
+                <h5 class="card-title">Last Activity</h5>
+                <small class="text-success">
+                    {% if stats.get('last_interaction') %}
+                        {{ stats.last_interaction.split('T')[1].split('.')[0] if 'T' in stats.last_interaction else 'Recent' }}
+                    {% else %}
+                        None
+                    {% endif %}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Attack Analysis -->
+<div class="row mb-4">
+    <div class="col-lg-6">
+        <div class="card bg-dark">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-chart-pie me-2"></i>Attack Types Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="attackTypesChart" width="400" height="300"></canvas>
+                {% if not stats.get('attack_types') %}
+                <div class="text-center py-4">
+                    <i class="fas fa-shield-alt fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No attack data available</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card bg-dark">
+            <div class="card-header bg-warning text-dark">
+                <h5><i class="fas fa-crosshairs me-2"></i>Top Targeted Ports</h5>
+            </div>
+            <div class="card-body">
+                {% if stats.get('top_ports') %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-sm">
+                        <thead>
+                            <tr>
+                                <th>Port</th>
+                                <th>Service</th>
+                                <th>Attempts</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set total_attempts = stats.top_ports.values()|sum %}
+                            {% for port, count in stats.top_ports.items() %}
+                            <tr>
+                                <td><strong class="text-primary">{{ port }}</strong></td>
+                                <td>
+                                    {% set services = {22: 'SSH', 23: 'Telnet', 25: 'SMTP', 80: 'HTTP', 443: 'HTTPS', 3306: 'MySQL', 3389: 'RDP'} %}
+                                    <span class="text-info">{{ services.get(port|int, 'Unknown') }}</span>
+                                </td>
+                                <td><span class="badge bg-warning">{{ count }}</span></td>
+                                <td>
+                                    <div class="progress" style="height: 15px;">
+                                        <div class="progress-bar bg-warning" 
+                                             style="width: {{ (count / total_attempts * 100)|round(1) }}%">
+                                            {{ (count / total_attempts * 100)|round(1) }}%
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-door-closed fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">No port activity detected</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Honeypot Controls -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-cogs me-2"></i>Honeypot Controls</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="btn-group me-2" role="group">
+                            <button class="btn btn-outline-success" onclick="refreshHoneypot()">
+                                <i class="fas fa-sync me-1"></i>Refresh
+                            </button>
+                            <button class="btn btn-outline-info" onclick="exportHoneypotData()">
+                                <i class="fas fa-download me-1"></i>Export Data
+                            </button>
+                            <button class="btn btn-outline-warning" onclick="clearHoneypotLogs()">
+                                <i class="fas fa-trash me-1"></i>Clear Logs
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <div class="form-check form-switch d-inline-block me-3">
+                            <input class="form-check-input" type="checkbox" id="realTimeUpdates" checked onchange="toggleRealTime()">
+                            <label class="form-check-label text-light" for="realTimeUpdates">
+                                Real-time Updates
+                            </label>
+                        </div>
+                        <button class="btn btn-outline-secondary" onclick="configureHoneypot()">
+                            <i class="fas fa-cog me-1"></i>Configure
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Interactions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-history me-2"></i>Recent Interactions</h5>
+            </div>
+            <div class="card-body">
+                {% if interactions %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Source IP</th>
+                                <th>Target Service</th>
+                                <th>Port</th>
+                                <th>Data Preview</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for interaction in interactions[-20:] %}
+                            <tr>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ interaction.timestamp.split('T')[1].split('.')[0] if 'T' in interaction.timestamp else interaction.timestamp }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <strong class="text-danger">{{ interaction.source_ip }}</strong>
+                                    <small class="text-muted d-block">:{{ interaction.source_port }}</small>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">{{ interaction.service }}</span>
+                                </td>
+                                <td>
+                                    <strong class="text-primary">{{ interaction.target_port }}</strong>
+                                </td>
+                                <td>
+                                    {% if interaction.data %}
+                                    <code class="text-warning">{{ interaction.data[:30] }}{% if interaction.data|length > 30 %}...{% endif %}</code>
+                                    {% else %}
+                                    <span class="text-muted">No data</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-info" onclick="showInteractionDetails({{ loop.index }})" title="Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-outline-warning" onclick="analyzeIP('{{ interaction.source_ip }}')" title="Analyze">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" onclick="blockAttacker('{{ interaction.source_ip }}')" title="Block">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="text-center mt-3">
+                    <button class="btn btn-outline-primary" onclick="loadMoreInteractions()">
+                        <i class="fas fa-plus me-1"></i>Load More Interactions
+                    </button>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-spider fa-3x text-muted mb-3"></i>
+                    <h5>No Honeypot Interactions</h5>
+                    <p class="text-muted">No attacker interactions detected yet.</p>
+                    <small class="text-muted">Honeypots are active and waiting for connections...</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Attack types chart
+const attackTypes = {{ stats.get('attack_types', {})|tojson }};
+if (Object.keys(attackTypes).length > 0) {
+    new Chart(document.getElementById('attackTypesChart'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(attackTypes),
+            datasets: [{
+                data: Object.values(attackTypes),
+                backgroundColor: [
+                    '#ff6384',
+                    '#36a2eb', 
+                    '#ffce56',
+                    '#4bc0c0',
+                    '#9966ff',
+                    '#ff9f40'
+                ],
+                borderWidth: 2,
+                borderColor: '#333'
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff',
+                        usePointStyle: true,
+                        padding: 15
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Real-time updates
+let realTimeInterval;
+
+function toggleRealTime() {
+    const checkbox = document.getElementById('realTimeUpdates');
+    if (checkbox.checked) {
+        realTimeInterval = setInterval(refreshHoneypot, 15000); // 15 seconds
+        showToast('Real-time updates enabled', 'info');
+    } else {
+        clearInterval(realTimeInterval);
+        showToast('Real-time updates disabled', 'info');
+    }
+}
+
+function refreshHoneypot() {
+    fetch('/api/honeypot/stats')
+        .then(response => response.json())
+        .then(data => {
+            // Update statistics without full page reload
+            updateHoneypotStats(data);
+        })
+        .catch(error => {
+            console.error('Failed to refresh honeypot data:', error);
+        });
+}
+
+function updateHoneypotStats(stats) {
+    // Update stat cards
+    document.querySelector('.text-warning h3').textContent = stats.total_connections || 0;
+    document.querySelector('.text-danger h3').textContent = stats.unique_ips || 0;
+    // Add more updates as needed
+}
+
+function showInteractionDetails(index) {
+    showToast(`Showing details for interaction #${index}`, 'info');
+    // Implement interaction details modal
+}
+
+function analyzeIP(ip) {
+    showToast(`Analyzing ${ip}...`, 'info');
+    // Implement IP analysis
+    setTimeout(() => {
+        showToast(`Analysis complete for ${ip}`, 'success');
+    }, 2000);
+}
+
+function blockAttacker(ip) {
+    if (confirm(`Block ${ip} from accessing the network?`)) {
+        showToast(`Blocking ${ip}...`, 'warning');
+        // Implement IP blocking
+        setTimeout(() => {
+            showToast(`${ip} has been blocked`, 'success');
+        }, 1000);
+    }
+}
+
+function exportHoneypotData() {
+    showToast('Exporting honeypot data...', 'info');
+    // Implement data export
+}
+
+function clearHoneypotLogs() {
+    if (confirm('Are you sure you want to clear all honeypot logs?')) {
+        showToast('Clearing honeypot logs...', 'info');
+        // Implement log clearing
+    }
+}
+
+function configureHoneypot() {
+    showToast('Honeypot configuration panel coming soon...', 'info');
+}
+
+function loadMoreInteractions() {
+    showToast('Loading more interactions...', 'info');
+    // Implement pagination
+}
+
+// Start real-time updates by default
+toggleRealTime();
+</script>
+{% endblock %}

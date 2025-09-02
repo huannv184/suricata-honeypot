@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-bug"></i> Debug Information</h2>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-info text-white">
+                <h5>System Tests</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped">
+                        <tr>
+                            <th>Test</th>
+                            <th>Status</th>
+                            <th>Value</th>
+                        </tr>
+                        <tr>
+                            <td>Suricata Status</td>
+                            <td><span class="badge bg-{{ 'success' if tests.suricata_status else 'danger' }}">{{ 'RUNNING' if tests.suricata_status else 'STOPPED' }}</span></td>
+                            <td>{{ tests.suricata_status }}</td>
+                        </tr>
+                        <tr>
+                            <td>Nmap Available</td>
+                            <td><span class="badge bg-{{ 'success' if tests.nmap_available else 'warning' }}">{{ 'YES' if tests.nmap_available else 'NO' }}</span></td>
+                            <td>{{ tests.nmap_available }}</td>
+                        </tr>
+                        <tr>
+                            <td>Network Range</td>
+                            <td><span class="badge bg-primary">CONFIGURED</span></td>
+                            <td>{{ tests.network_range }}</td>
+                        </tr>
+                        <tr>
+                            <td>Telegram Configured</td>
+                            <td><span class="badge bg-{{ 'success' if tests.telegram_configured else 'warning' }}">{{ 'YES' if tests.telegram_configured else 'NO' }}</span></td>
+                            <td>{{ tests.telegram_configured }}</td>
+                        </tr>
+                        <tr>
+                            <td>EVE Log File</td>
+                            <td><span class="badge bg-{{ 'success' if tests.eve_file_exists else 'danger' }}">{{ 'EXISTS' if tests.eve_file_exists else 'MISSING' }}</span></td>
+                            <td>{{ tests.eve_file_exists }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-success text-white">
+                <h5>System Information</h5>
+            </div>
+            <div class="card-body">
+                <pre class="text-light bg-darker p-3 rounded">{{ tests.system_info | tojson(indent=2) }}</pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-warning text-dark">
+                <h5>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <a href="/api/status" class="btn btn-info me-2" target="_blank">Check API Status</a>
+                <a href="/api/network/devices" class="btn btn-primary me-2" target="_blank">Network Devices</a>
+                <a href="/api/alerts" class="btn btn-danger me-2" target="_blank">View Alerts</a>
+                <button class="btn btn-success" onclick="runSystemTests()">Re-run Tests</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function runSystemTests() {
+    showToast('Running system tests...', 'info');
+    fetch('/api/system/tests')
+        .then(response => response.json())
+        .then(data => {
+            showToast('System tests completed', 'success');
+            setTimeout(() => location.reload(), 1000);
+        })
+        .catch(error => {
+            showToast('Failed to run tests', 'error');
+        });
+}
+</script>
+{% endblock %}

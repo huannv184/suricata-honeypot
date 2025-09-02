@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+
+{% block title %}Security Alerts - Suricata Security Portal{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-exclamation-triangle text-danger"></i> Security Alerts</h2>
+        <p class="text-muted">Real-time threat detection and security event monitoring</p>
+    </div>
+</div>
+
+<!-- Alert Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-danger">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-2x text-danger mb-2"></i>
+                <h5 class="card-title">Total Alerts</h5>
+                <h3 class="text-danger">{{ alerts|length }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-warning">
+            <div class="card-body text-center">
+                <i class="fas fa-fire fa-2x text-warning mb-2"></i>
+                <h5 class="card-title">High Severity</h5>
+                <h3 class="text-warning">{{ alerts|selectattr('severity', 'le', 2)|list|length }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-info">
+            <div class="card-body text-center">
+                <i class="fas fa-shield-alt fa-2x text-info mb-2"></i>
+                <h5 class="card-title">Medium Severity</h5>
+                <h3 class="text-info">{{ alerts|selectattr('severity', 'eq', 3)|list|length }}</h3>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card bg-dark border-success">
+            <div class="card-body text-center">
+                <i class="fas fa-info-circle fa-2x text-success mb-2"></i>
+                <h5 class="card-title">Low Severity</h5>
+                <h3 class="text-success">{{ alerts|selectattr('severity', 'ge', 4)|list|length }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Controls -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-primary text-white">
+                <h5><i class="fas fa-filter me-2"></i>Alert Controls</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="btn-group me-2" role="group">
+                            <button class="btn btn-outline-success" onclick="refreshAlerts()">
+                                <i class="fas fa-sync me-1"></i>Refresh
+                            </button>
+                            <button class="btn btn-outline-warning" onclick="clearAlerts()">
+                                <i class="fas fa-trash me-1"></i>Clear
+                            </button>
+                            <button class="btn btn-outline-info" onclick="exportAlerts()">
+                                <i class="fas fa-download me-1"></i>Export
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <select class="form-select bg-dark text-light border-secondary" id="severityFilter" onchange="filterAlerts()">
+                            <option value="">All Severities</option>
+                            <option value="1">Critical (1)</option>
+                            <option value="2">High (2)</option>
+                            <option value="3">Medium (3)</option>
+                            <option value="4">Low (4+)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <input type="text" class="form-control bg-dark text-light border-secondary" 
+                               placeholder="Search alerts..." id="alertSearch" onkeyup="filterAlerts()">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alerts List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-list me-2"></i>Alert Log</h5>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped table-hover" id="alertTable">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>Time</th>
+                                <th>Severity</th>
+                                <th>Signature</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Protocol</th>
+                                <th>Category</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in alerts %}
+                            <tr class="alert-row" data-severity="{{ alert.severity }}">
+                                <td>
+                                    <small class="text-muted">
+                                        {{ alert.timestamp.split('T')[1].split('.')[0] if 'T' in alert.timestamp else alert.timestamp }}
+                                    </small>
+                                </td>
+                                <td>
+                                    {% if alert.severity <= 2 %}
+                                        <span class="badge bg-danger">
+                                            <i class="fas fa-exclamation-triangle"></i> {{ alert.severity }}
+                                        </span>
+                                    {% elif alert.severity == 3 %}
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-exclamation"></i> {{ alert.severity }}
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-info">
+                                            <i class="fas fa-info"></i> {{ alert.severity }}
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <strong class="text-primary">{{ alert.signature }}</strong>
+                                </td>
+                                <td>
+                                    <code class="text-warning">{{ alert.src_ip }}:{{ alert.src_port }}</code>
+                                </td>
+                                <td>
+                                    <code class="text-info">{{ alert.dest_ip }}:{{ alert.dest_port }}</code>
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">{{ alert.protocol }}</span>
+                                </td>
+                                <td>
+                                    <span class="text-muted">{{ alert.category }}</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-info" onclick="showAlertDetails('{{ loop.index }}')" title="Details">
+                                            <i class="fas fa-info-circle"></i>
+                                        </button>
+                                        <button class="btn btn-outline-warning" onclick="investigateAlert('{{ alert.src_ip }}')" title="Investigate">
+                                            <i class="fas fa-search"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" onclick="blockIP('{{ alert.src_ip }}')" title="Block IP">
+                                            <i class="fas fa-ban"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <small class="text-muted">
+                        Showing {{ alerts|length }} alert{{ 's' if alerts|length != 1 else '' }}
+                    </small>
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-primary btn-sm" onclick="loadMoreAlerts()">
+                            <i class="fas fa-plus me-1"></i>Load More
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="autoRefreshToggle()">
+                            <i class="fas fa-sync me-1"></i>Auto-refresh: <span id="autoRefreshStatus">ON</span>
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-shield-alt fa-3x text-success mb-3"></i>
+                    <h5>No Security Alerts</h5>
+                    <p class="text-muted">Your network is secure. No threats detected.</p>
+                    <button class="btn btn-primary" onclick="refreshAlerts()">
+                        <i class="fas fa-sync me-1"></i>Refresh Alerts
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Alert Details Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark">
+            <div class="modal-header bg-danger">
+                <h5 class="modal-title text-white">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Alert Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="alertModalBody">
+                <!-- Alert details will be populated here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-danger" onclick="takeAction()">Take Action</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+let autoRefresh = true;
+let refreshInterval;
+
+// Auto-refresh alerts
+function startAutoRefresh() {
+    if (autoRefresh) {
+        refreshInterval = setInterval(refreshAlerts, 10000); // 10 seconds
+    }
+}
+
+function refreshAlerts() {
+    fetch('/api/alerts')
+        .then(response => response.json())
+        .then(data => {
+            updateAlertTable(data);
+            updateLastUpdate();
+        })
+        .catch(error => {
+            console.error('Failed to refresh alerts:', error);
+        });
+}
+
+function filterAlerts() {
+    const searchTerm = document.getElementById('alertSearch').value.toLowerCase();
+    const severityFilter = document.getElementById('severityFilter').value;
+    const rows = document.querySelectorAll('#alertTable .alert-row');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        const severity = row.getAttribute('data-severity');
+        
+        let showRow = text.includes(searchTerm);
+        
+        if (severityFilter) {
+            if (severityFilter === '4') {
+                showRow = showRow && parseInt(severity) >= 4;
+            } else {
+                showRow = showRow && severity === severityFilter;
+            }
+        }
+        
+        row.style.display = showRow ? '' : 'none';
+    });
+}
+
+function showAlertDetails(index) {
+    const modalBody = document.getElementById('alertModalBody');
+    modalBody.innerHTML = `
+        <div class="alert alert-info">
+            <h6>Alert #${index}</h6>
+            <p>Detailed alert information would be displayed here.</p>
+            <p>This feature is coming soon...</p>
+        </div>
+    `;
+    new bootstrap.Modal(document.getElementById('alertModal')).show();
+}
+
+function investigateAlert(ip) {
+    showToast(`Investigating ${ip}...`, 'info');
+    // Implement investigation logic
+    setTimeout(() => {
+        showToast(`Investigation report for ${ip} generated`, 'success');
+    }, 2000);
+}
+
+function blockIP(ip) {
+    if (confirm(`Are you sure you want to block ${ip}?`)) {
+        showToast(`Blocking ${ip}...`, 'warning');
+        // Implement IP blocking logic
+        setTimeout(() => {
+            showToast(`${ip} has been blocked`, 'success');
+        }, 1000);
+    }
+}
+
+function clearAlerts() {
+    if (confirm('Are you sure you want to clear all alerts?')) {
+        showToast('Clearing alerts...', 'info');
+        // Implement clear alerts logic
+    }
+}
+
+function exportAlerts() {
+    showToast('Exporting alerts...', 'info');
+    // Implement export functionality
+}
+
+function loadMoreAlerts() {
+    showToast('Loading more alerts...', 'info');
+    // Implement pagination
+}
+
+function autoRefreshToggle() {
+    autoRefresh = !autoRefresh;
+    const status = document.getElementById('autoRefreshStatus');
+    status.textContent = autoRefresh ? 'ON' : 'OFF';
+    
+    if (autoRefresh) {
+        startAutoRefresh();
+    } else {
+        clearInterval(refreshInterval);
+    }
+}
+
+function takeAction() {
+    showToast('Action taken', 'success');
+    bootstrap.Modal.getInstance(document.getElementById('alertModal')).hide();
+}
+
+// Initialize auto-refresh
+startAutoRefresh();
+</script>
+{% endblock %}

@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Suricata Security Portal{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-tachometer-alt"></i> Security Dashboard</h2>
+        <p class="text-muted">Real-time cybersecurity monitoring and threat detection</p>
+    </div>
+</div>
+
+<!-- System Status Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 mb-3">
+        <div class="card status-card {{ 'success' if system_info.suricata_status else 'danger' }}">
+            <div class="card-body text-center">
+                <i class="fas fa-shield-alt fa-3x text-primary mb-3"></i>
+                <h5 class="card-title fw-bold">Suricata IDS</h5>
+                <span class="badge bg-{{ 'success' if system_info.suricata_status else 'danger' }} px-3 py-2">
+                    <i class="fas fa-{{ 'check-circle' if system_info.suricata_status else 'times-circle' }} me-1"></i>
+                    {{ 'ACTIVE' if system_info.suricata_status else 'INACTIVE' }}
+                </span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card status-card info">
+            <div class="card-body text-center">
+                <i class="fas fa-network-wired fa-3x text-info mb-3"></i>
+                <h5 class="card-title fw-bold">Network Devices</h5>
+                <h2 class="text-info fw-bold mb-2">{{ stats.get('total_devices', 0) }}</h2>
+                <div class="badge bg-info px-3 py-1">
+                    <i class="fas fa-wifi me-1"></i>{{ stats.get('online_devices', 0) }} online
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card status-card warning">
+            <div class="card-body text-center">
+                <i class="fas fa-exclamation-triangle fa-3x text-warning mb-3"></i>
+                <h5 class="card-title fw-bold">Active Alerts</h5>
+                <h2 class="text-warning fw-bold mb-2">{{ alerts|length }}</h2>
+                <div class="badge bg-warning px-3 py-1">
+                    <i class="fas fa-clock me-1"></i>Last hour
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 mb-3">
+        <div class="card status-card success">
+            <div class="card-body text-center">
+                <i class="fas fa-spider fa-3x text-success mb-3"></i>
+                <h5 class="card-title fw-bold">Honeypot</h5>
+                <h2 class="text-success fw-bold mb-2">{{ honeypot_stats.get('total_connections', 0) }}</h2>
+                <div class="badge bg-success px-3 py-1">
+                    <i class="fas fa-link me-1"></i>Total interactions
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Performance -->
+<div class="row mb-4">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="fw-bold mb-0"><i class="fas fa-chart-line me-2 text-primary"></i>System Performance</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 text-center">
+                        <canvas id="cpuChart" width="100" height="100"></canvas>
+                        <h6 class="mt-2">CPU Usage</h6>
+                        <span class="text-{{ 'danger' if system_info.cpu_percent > 80 else 'success' }}">
+                            {{ "%.1f"|format(system_info.cpu_percent) }}%
+                        </span>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <canvas id="memoryChart" width="100" height="100"></canvas>
+                        <h6 class="mt-2">Memory Usage</h6>
+                        <span class="text-{{ 'danger' if system_info.memory_percent > 80 else 'success' }}">
+                            {{ "%.1f"|format(system_info.memory_percent) }}%
+                        </span>
+                    </div>
+                    <div class="col-md-4 text-center">
+                        <canvas id="diskChart" width="100" height="100"></canvas>
+                        <h6 class="mt-2">Disk Usage</h6>
+                        <span class="text-{{ 'danger' if system_info.disk_percent > 90 else 'success' }}">
+                            {{ "%.1f"|format(system_info.disk_percent) }}%
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-4">
+        <div class="card bg-dark">
+            <div class="card-header bg-success text-white">
+                <h5><i class="fas fa-info-circle me-2"></i>Quick Actions</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <button class="btn btn-outline-primary" onclick="scanNetwork()">
+                        <i class="fas fa-search me-1"></i>Scan Network
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="restartSuricata()">
+                        <i class="fas fa-redo me-1"></i>Restart Suricata
+                    </button>
+                    <button class="btn btn-outline-info" onclick="exportLogs()">
+                        <i class="fas fa-download me-1"></i>Export Logs
+                    </button>
+                    <a href="/api/status" class="btn btn-outline-success" target="_blank">
+                        <i class="fas fa-api me-1"></i>API Status
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Alerts -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card bg-dark">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-exclamation-triangle me-2"></i>Recent Security Alerts</h5>
+            </div>
+            <div class="card-body">
+                {% if alerts %}
+                <div class="table-responsive">
+                    <table class="table table-dark table-striped">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Signature</th>
+                                <th>Source</th>
+                                <th>Destination</th>
+                                <th>Severity</th>
+                                <th>Protocol</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for alert in alerts[:10] %}
+                            <tr>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ alert.timestamp.split('T')[1].split('.')[0] if 'T' in alert.timestamp else alert.timestamp }}
+                                    </small>
+                                </td>
+                                <td>{{ alert.signature }}</td>
+                                <td>{{ alert.src_ip }}:{{ alert.src_port }}</td>
+                                <td>{{ alert.dest_ip }}:{{ alert.dest_port }}</td>
+                                <td>
+                                    <span class="badge bg-{{ 'danger' if alert.severity <= 2 else 'warning' if alert.severity == 3 else 'info' }}">
+                                        {{ alert.severity }}
+                                    </span>
+                                </td>
+                                <td>{{ alert.protocol }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="text-center mt-3">
+                    <a href="/alerts" class="btn btn-outline-danger">View All Alerts</a>
+                </div>
+                {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-check-circle fa-3x text-success mb-3"></i>
+                    <h5>No Recent Alerts</h5>
+                    <p class="text-muted">Your network appears to be secure. Keep monitoring!</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Honeypot Activity -->
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card bg-dark">
+            <div class="card-header bg-warning text-dark">
+                <h5><i class="fas fa-spider me-2"></i>Honeypot Activity</h5>
+            </div>
+            <div class="card-body">
+                <div class="row text-center">
+                    <div class="col-6">
+                        <h4 class="text-warning">{{ honeypot_stats.get('unique_ips', 0) }}</h4>
+                        <small>Unique IPs</small>
+                    </div>
+                    <div class="col-6">
+                        <h4 class="text-warning">{{ honeypot_stats.get('total_connections', 0) }}</h4>
+                        <small>Total Connections</small>
+                    </div>
+                </div>
+                <hr class="border-secondary">
+                <h6>Top Attacked Ports:</h6>
+                {% for port, count in honeypot_stats.get('top_ports', {}).items() %}
+                <div class="d-flex justify-content-between">
+                    <span>Port {{ port }}</span>
+                    <span class="text-warning">{{ count }} attempts</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card bg-dark">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-chart-pie me-2"></i>Attack Types</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="attackTypesChart" width="400" height="300"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// System performance charts
+function createDoughnutChart(canvas, percentage, color) {
+    new Chart(canvas, {
+        type: 'doughnut',
+        data: {
+            datasets: [{
+                data: [percentage, 100 - percentage],
+                backgroundColor: [color, '#333'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            cutout: '75%'
+        }
+    });
+}
+
+// Create performance charts
+createDoughnutChart(
+    document.getElementById('cpuChart'), 
+    {{ system_info.cpu_percent }}, 
+    '{{ "#dc3545" if system_info.cpu_percent > 80 else "#28a745" }}'
+);
+
+createDoughnutChart(
+    document.getElementById('memoryChart'), 
+    {{ system_info.memory_percent }}, 
+    '{{ "#dc3545" if system_info.memory_percent > 80 else "#28a745" }}'
+);
+
+createDoughnutChart(
+    document.getElementById('diskChart'), 
+    {{ system_info.disk_percent }}, 
+    '{{ "#dc3545" if system_info.disk_percent > 90 else "#28a745" }}'
+);
+
+// Attack types chart
+const attackTypes = {{ honeypot_stats.get('attack_types', {})|tojson }};
+if (Object.keys(attackTypes).length > 0) {
+    new Chart(document.getElementById('attackTypesChart'), {
+        type: 'pie',
+        data: {
+            labels: Object.keys(attackTypes),
+            datasets: [{
+                data: Object.values(attackTypes),
+                backgroundColor: ['#ff6384', '#36a2eb', '#ffce56', '#4bc0c0', '#9966ff']
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: {
+                        color: '#ffffff'
+                    }
+                }
+            }
+        }
+    });
+}
+
+// Quick actions
+function scanNetwork() {
+    showToast('Network scan initiated...', 'info');
+    fetch('/api/network/scan', {method: 'POST'})
+        .then(response => response.json())
+        .then(data => {
+            showToast(data.message, data.success ? 'success' : 'error');
+        });
+}
+
+function restartSuricata() {
+    showToast('Restarting Suricata...', 'info');
+    fetch('/api/suricata/control', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({action: 'restart'})
+    })
+    .then(response => response.json())
+    .then(data => {
+        showToast('Suricata restart ' + (data.success ? 'successful' : 'failed'), 
+                 data.success ? 'success' : 'error');
+    });
+}
+
+function exportLogs() {
+    showToast('Log export feature coming soon...', 'info');
+}
+</script>
+{% endblock %}
